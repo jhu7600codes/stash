@@ -58,6 +58,10 @@ interface TrackDao {
     @Query("UPDATE tracks SET lastPlayedAt = :now, playCount = playCount + 1 WHERE id = :id")
     suspend fun markPlayed(id: String, now: Long = System.currentTimeMillis())
 
+    /** logs one play into the Wrapped history (see [PlayEvent]) */
+    @Insert
+    suspend fun insertPlay(event: PlayEvent)
+
     @Query("UPDATE tracks SET resolvedProvider = :provider, resolvedSourceId = :sourceId, resolvedStreamHint = :hint WHERE id = :id")
     suspend fun setResolved(id: String, provider: String?, sourceId: String?, hint: String?)
 
@@ -382,4 +386,38 @@ interface ImportDao {
     /** forget "not found" answers so a rescan really searches again */
     @Query("DELETE FROM match_cache WHERE trackId IS NULL")
     suspend fun forgetMisses()
+}
+
+/** reads the Wrapped play history: top songs, top artists and totals within a time window. */
+@Dao
+interface StatsDao {
+    @Query(
+        """SELECT trackId, title, artist, artworkUrl, COUNT(*) AS plays, SUM(durationMs) AS ms
+           FROM play_events WHERE at >= :from AND at < :to
+           GROUP BY trackId ORDER BY plays DESC, ms DESC LIMIT :limit"""
+    )
+    suspend fun topSongs(from: Long, to: Long, limit: Int = 50): List<SongStat>
+
+    @Query(
+        """SELECT artist, MAX(artworkUrl) AS artworkUrl, COUNT(*) AS plays
+           FROM play_events WHERE at >= :from AND at < :to AND artist != ''
+           GROUP BY artist ORDER BY plays DESC LIMIT :limit"""
+    )
+    suspend fun topArtists(from: Long, to: Long, limit: Int = 50): List<ArtistStat>
+
+    @Query("SELECT COUNT(*) FROM play_events WHERE at >= :from AND at < :to")
+    suspend fun plays(from: Long, to: Long): Int
+
+    @Query("SELECT COALESCE(SUM(durationMs), 0) FROM play_events WHERE at >= :from AND at < :to")
+    suspend fun totalMs(from: Long, to: Long): Long
+
+    @Query("SELECT COUNT(DISTINCT trackId) FROM play_events WHERE at >= :from AND at < :to")
+    suspend fun distinctSongs(from: Long, to: Long): Int
+
+    @Query("SELECT COUNT(DISTINCT artist) FROM play_events WHERE at >= :from AND at < :to AND artist != ''")
+    suspend fun distinctArtists(from: Long, to: Long): Int
+
+    /** when the very first play was logged, so "The Music of Your Life" knows how far back it goes */
+    @Query("SELECT MIN(at) FROM play_events")
+    suspend fun firstPlayAt(): Long?
 }

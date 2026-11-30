@@ -88,6 +88,7 @@ import app.stash.ui.screens.LikedScreen
 import app.stash.ui.screens.PlaylistScreen
 import app.stash.ui.screens.SearchScreen
 import app.stash.ui.screens.SettingsScreen
+import app.stash.ui.screens.WrappedScreen
 import kotlinx.coroutines.flow.Flow
 
 object Routes {
@@ -109,7 +110,9 @@ object Routes {
     const val FIX = "fix/{id}?q={q}"
     const val REMATCH = "rematch/{id}?q={q}"
     const val REMOTE_ARTIST = "rartist/{provider}/{id}?name={name}&art={art}"
+    const val WRAPPED = "wrapped/{id}"
 
+    fun wrapped(id: String) = "wrapped/${Uri.encode(id)}"
     fun playlist(id: Long) = "playlist/$id"
     fun album(name: String, artist: String) = "album?name=${Uri.encode(name)}&artist=${Uri.encode(artist)}"
     fun artist(name: String) = "artist?name=${Uri.encode(name)}"
@@ -277,6 +280,9 @@ fun StashRoot(app: AppViewModel, navRequests: Flow<String>, openPlayerRequests: 
                 }
                 composable(Routes.IMPORT_PROGRESS) { ImportProgressScreen() }
                 composable(Routes.RESCAN) { RescanScreen() }
+                composable(Routes.WRAPPED, listOf(navArgument("id") {})) {
+                    WrappedScreen(it.arguments!!.getString("id")!!)
+                }
                 composable(Routes.COVER_GRAB) { CoverGrabScreen() }
                 composable(Routes.YOUTUBE_LOGIN) { YouTubeLoginScreen() }
                 composable(Routes.YT_PLAYLIST, listOf(navArgument("id") {})) { YtPlaylistScreen() }

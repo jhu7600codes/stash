@@ -65,6 +65,8 @@ data class AppSettings(
     val savedMixes: Set<String> = emptySet(),
     /** where the heart button puts songs: null = liked songs, else that playlist */
     val heartPlaylist: Long? = null,
+    /** birthday as "MM-DD" (empty = not set); Stash Wrapped shows a birthday edition on the day */
+    val birthday: String = "",
 )
 
 @Singleton
@@ -96,6 +98,7 @@ class Settings @Inject constructor(@ApplicationContext private val context: Cont
         val quality = stringPreferencesKey("download_quality")
         val recent = stringPreferencesKey("recent_searches")
         val scClient = stringPreferencesKey("soundcloud_client_id")
+        val birthday = stringPreferencesKey("birthday")
     }
 
     private val store get() = context.dataStore
@@ -125,6 +128,7 @@ class Settings @Inject constructor(@ApplicationContext private val context: Cont
         recentSearches = this[Keys.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
         savedMixes = this[Keys.savedMixes] ?: emptySet(),
         heartPlaylist = this[Keys.heart]?.takeIf { it > 0 },
+        birthday = this[Keys.birthday] ?: "",
         pinnedPlaylists = this[Keys.pinned]?.split(',')?.mapNotNull { it.toLongOrNull() } ?: emptyList(),
         downloadQuality = this[Keys.quality]?.let { runCatching { DownloadQuality.valueOf(it) }.getOrNull() } ?: DownloadQuality.BALANCED,
     )
@@ -166,6 +170,9 @@ class Settings @Inject constructor(@ApplicationContext private val context: Cont
 
     /** null = liked songs */
     suspend fun setHeartPlaylist(id: Long?) = store.edit { it[Keys.heart] = id ?: 0L }
+
+    /** "MM-DD", or empty to clear */
+    suspend fun setBirthday(mmdd: String) = store.edit { it[Keys.birthday] = mmdd }
 
     suspend fun setDownloadQuality(q: DownloadQuality) = store.edit { it[Keys.quality] = q.name }
     suspend fun setAutoplay(on: Boolean) = store.edit { it[Keys.autoplay] = on }

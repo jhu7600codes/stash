@@ -92,7 +92,18 @@ class PlaybackService : MediaSessionService() {
                 // moved on from a song the webview was playing (or being asked about)
                 if (web.active.value?.trackId?.let { it != id } == true) web.stop()
                 if (web.offer.value?.let { it != id } == true) web.dismiss()
-                scope.launch { dao.markPlayed(id) }
+                scope.launch {
+                    dao.markPlayed(id)
+                    // log it into the Wrapped history too
+                    dao.get(id)?.let { t ->
+                        dao.insertPlay(
+                            app.stash.data.db.PlayEvent(
+                                trackId = t.id, title = t.title, artist = t.artist,
+                                artworkUrl = t.artworkUrl, durationMs = t.durationMs,
+                            )
+                        )
+                    }
+                }
                 // look up the next song's stream now, so the switch doesn't wait on yt-dlp
                 // get the next two songs ready while this one plays: on connections where youtube
                 // only works through yt-dlp, that's the difference between a gap and none

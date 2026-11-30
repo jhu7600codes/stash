@@ -204,3 +204,36 @@ data class MatchCache(
 
 /** an imported song and the cover spotify / the csv had for it */
 data class CoverRepair(val trackId: String, val artworkUrl: String?, val sourceUri: String?, val album: String?)
+
+/**
+ * one play, logged the moment a song starts (same trigger as [Track.playCount]). Kept as its own
+ * rows, with the time, so Stash Wrapped can count songs/artists/minutes within any window — the
+ * cumulative [Track.playCount] can't say "your top songs of this winter".
+ */
+@Entity(tableName = "play_events", indices = [Index("at"), Index("artist"), Index("trackId")])
+data class PlayEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val trackId: String,
+    val title: String,
+    val artist: String,
+    val artworkUrl: String? = null,
+    val durationMs: Long = 0,
+    val at: Long = System.currentTimeMillis(),
+)
+
+/** a song and how often it was played in a window (for Wrapped). [ms] is play count × duration. */
+data class SongStat(
+    val trackId: String,
+    val title: String,
+    val artist: String,
+    val artworkUrl: String?,
+    val plays: Int,
+    val ms: Long,
+)
+
+/** an artist and how many of their songs were played in a window. */
+data class ArtistStat(
+    val artist: String,
+    val artworkUrl: String?,
+    val plays: Int,
+)

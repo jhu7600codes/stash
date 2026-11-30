@@ -5,6 +5,7 @@ import androidx.room.Room
 import app.stash.data.db.ImportDao
 import app.stash.data.db.PlaylistDao
 import app.stash.data.db.StashDatabase
+import app.stash.data.db.StatsDao
 import app.stash.data.db.TrackDao
 import dagger.Module
 import dagger.Provides
@@ -22,7 +23,7 @@ object AppModule {
     @Singleton
     fun database(@ApplicationContext context: Context): StashDatabase =
         Room.databaseBuilder(context, StashDatabase::class.java, "stash.db")
-            .addMigrations(StashDatabase.MIGRATION_1_2, StashDatabase.MIGRATION_2_3)
+            .addMigrations(StashDatabase.MIGRATION_1_2, StashDatabase.MIGRATION_2_3, StashDatabase.MIGRATION_3_4)
             .build()
 
     @Provides
@@ -33,6 +34,9 @@ object AppModule {
 
     @Provides
     fun importDao(db: StashDatabase): ImportDao = db.imports()
+
+    @Provides
+    fun statsDao(db: StashDatabase): StatsDao = db.stats()
 
     @Provides
     @Singleton

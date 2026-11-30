@@ -206,6 +206,9 @@ fun SettingsScreen() {
                 }
             }
 
+            item { SectionHeader("Stash Wrapped") }
+            item { BirthdayRow(settings.birthday) { vm.set { setBirthday(it) } } }
+
             item {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val nav = app.stash.ui.LocalNav.current
@@ -570,4 +573,46 @@ private fun MusixmatchTokenDialog(hasOwn: Boolean, onSave: (String?) -> Boolean,
             }
         },
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BirthdayRow(birthday: String, onSet: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = remember(birthday) {
+        val p = birthday.split("-")
+        val mo = p.getOrNull(0)?.toIntOrNull()
+        val da = p.getOrNull(1)?.toIntOrNull()
+        if (mo != null && da != null) runCatching {
+            java.time.LocalDate.of(2000, mo, da.coerceAtMost(java.time.YearMonth.of(2000, mo).lengthOfMonth()))
+                .format(java.time.format.DateTimeFormatter.ofPattern("d MMMM"))
+        }.getOrNull() else null
+    }
+    ListItem(
+        headlineContent = { Text("Your birthday") },
+        supportingContent = {
+            Text(label?.let { "You'll get a birthday Wrapped around $it" } ?: "Set it to get a Wrapped on your day")
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable { open = true },
+        trailingContent = if (label != null) {
+            { TextButton(onClick = { onSet("") }) { Text("Clear") } }
+        } else null,
+    )
+    if (open) {
+        val state = androidx.compose.material3.rememberDatePickerState()
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        val d = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                        onSet("%02d-%02d".format(d.monthValue, d.dayOfMonth))
+                    }
+                    open = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+        ) { androidx.compose.material3.DatePicker(state = state, title = null) }
+    }
 }

@@ -9,14 +9,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         Track::class, Playlist::class, PlaylistTrack::class, UnmatchedTrack::class,
         ImportJob::class, ImportJobTrack::class, MatchCache::class, ArtistGenre::class, CoverCheck::class,
+        PlayEvent::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class StashDatabase : RoomDatabase() {
     abstract fun tracks(): TrackDao
     abstract fun playlists(): PlaylistDao
     abstract fun imports(): ImportDao
+    abstract fun stats(): StatsDao
 
     companion object {
         /** v2: background import queue + match cache */
@@ -37,6 +39,20 @@ abstract class StashDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `cover_checks` (`trackId` TEXT NOT NULL, `checkedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`))"
                 )
                 db.execSQL("ALTER TABLE `import_job_tracks` ADD COLUMN `sourceUri` TEXT DEFAULT NULL")
+            }
+        }
+
+        /** v4: play history for Stash Wrapped */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `play_events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`trackId` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artworkUrl` TEXT, " +
+                        "`durationMs` INTEGER NOT NULL, `at` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_play_events_at` ON `play_events` (`at`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_play_events_artist` ON `play_events` (`artist`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_play_events_trackId` ON `play_events` (`trackId`)")
             }
         }
     }

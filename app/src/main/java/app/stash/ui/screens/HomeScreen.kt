@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.stash.greet.GreetingAction
 import app.stash.greet.GreetingViewModel
@@ -94,6 +96,12 @@ fun HomeScreen() {
     // re-check on every visit (the place lookup itself is cached), e.g. right after turning it on
     LaunchedEffect(Unit) { greetingVm.refresh() }
     val scope = rememberCoroutineScope()
+
+    // any Stash Wrapped open right now (year in Dec/Jan, a season turn, the birthday)
+    val settings by actions.settings.collectAsState()
+    val wrapped = remember(settings?.birthday) {
+        app.stash.wrapped.Wrapped.available(System.currentTimeMillis(), settings?.birthday)
+    }
 
     fun runAction(a: GreetingAction) {
         scope.launch {
@@ -148,6 +156,10 @@ fun HomeScreen() {
                     }
                 }
                 return@LazyColumn
+            }
+
+            items(wrapped, key = { "wrapped-" + it.id }) { p ->
+                WrappedBanner(p) { nav.navigate(Routes.wrapped(p.id)) }
             }
 
             // spotify-style quick picks: a two column grid of compact tiles
@@ -348,5 +360,38 @@ private fun MixCard(name: String, about: String?, art: Any?, onClick: () -> Unit
             about, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
         )
+    }
+}
+
+/** the card on home that opens a Stash Wrapped while one is in season */
+@Composable
+private fun WrappedBanner(period: app.stash.wrapped.WrappedPeriod, onClick: () -> Unit) {
+    val accent = Color(period.accent)
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(listOf(accent.copy(alpha = 0.9f), accent.copy(alpha = 0.35f)))
+            ),
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "STASH WRAPPED", color = Color.Black.copy(alpha = 0.7f),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = 11.sp, letterSpacing = 2.sp,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        period.title, color = Color.Black,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = 22.sp,
+                    )
+                    Text(period.tagline, color = Color.Black.copy(alpha = 0.75f), fontSize = 13.sp)
+                }
+                Icon(Icons.Rounded.PlayArrow, "open", tint = Color.Black, modifier = Modifier.size(34.dp))
+            }
+        }
     }
 }
